@@ -13,6 +13,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static de.main.jobsystem.helper.messageHelper.sendPlayerMessage;
+
 public class blockbreaklistener implements Listener {
     private final Map<Material,double[]> minerBlocks = Map.of(
             Material.STONE,new double[]{1,1},
@@ -33,7 +35,6 @@ public class blockbreaklistener implements Listener {
     );
 
 
-
     @EventHandler
     public void OnBlockBreak(BlockBreakEvent e)
     {
@@ -49,341 +50,168 @@ public class blockbreaklistener implements Listener {
         String forbiddenMessage = cfgMessages.getString("messages.forbidden");
 
         // Verbotene Welt
-        if (!p.getWorld().getName().equalsIgnoreCase("Farmwelt"))
+        if (!p.getWorld().getName().equalsIgnoreCase("Farmwelt") && !p.isOp())
         {
+            sendPlayerMessage(p,"§cFehler bitte gehe in die Farmwelt!");
             return;
         }
+
         // Holt Anzahl aus Config
         int amount = cfg.getInt(path,0);
-        // Fügt +1 hinzu
         amount++;
-
-        // Setzt es in den RAM
         cfg.set(path,amount);
 
         // Speichert es auf der Festplatte
         Jobsystem.getInstance().savePlayerdata();
 
-        String currentJob = "";
-        String displayJob = "";
-
         // Sucht passenden Job
-        if (minerBlocks.containsKey(brokenBlock))
-        {
-            minerJob(brokenBlock,currentJob,uuid,p,displayJob);
-        }
-        if (diggerBlocks.containsKey(brokenBlock))
-        {
-            diggerJob(brokenBlock,currentJob,uuid,p,displayJob);
-        }
-        if (woodcutterBlocks.containsKey(brokenBlock))
-        {
-            woodCutter(brokenBlock,currentJob,uuid,p,displayJob);
-        }
-
+        handleJob(brokenBlock,p.getUniqueId());
     }
 
-    private void minerJob(Material brokenBlock,String currentJob,UUID uuid,Player p,String displayJob)
+    private void handleJob(Material brokenBlock,UUID uuid)
     {
-        if (minerBlocks.containsKey(brokenBlock))
-        {
+        // Erstellt empty Strings
+        String currentJob = null;
+        String displayJob = null;
 
+        if (minerBlocks.containsKey(brokenBlock))
             currentJob = "Minerjob";
-            displayJob = "Miner";
-
-            FileConfiguration cfg = Jobsystem.getInstance().getConfig();
-            FileConfiguration cfgPlayerData = Jobsystem.getInstance().playerdata;
-            FileConfiguration cfgMessages = Jobsystem.getInstance().messages;
-
-
-            String no_level_found = cfgMessages.getString("messages.no_config_found_error");
-            String prefix = cfgMessages.getString("messages.prefix");
-
-            List<Integer> levels = cfg.getIntegerList("jobsettings." + currentJob + ".level");
-
-            String path = "players." + uuid +"."+ currentJob;
-            String xpForLevelUpConfig = path + ".xpNeeded";
-            String currentLevelConfig = path + ".level";
-            String currentBoosterPath = "booster.active";
-            String brokenBlocksPath = path + ".brokenblocks";
-
-            List<String> currentBooster = cfg.getStringList(currentBoosterPath);
-
-            // XP des abgebauten Blockes
-            double[] reward = minerBlocks.get(brokenBlock);
-
-            int xpToAdd = (int) reward[0];
-
-
-            double brokenBlocks = cfgPlayerData.getDouble(brokenBlocksPath);
-
-            int boosterMultiplikator = 1;
-            if (currentBooster.contains("xp"))
-            {
-                boosterMultiplikator = 2;
-            }
-
-            // Aktueller Stand der XP
-            int xp = cfgPlayerData.getInt(path + ".xp");
-            int globalXP = cfgPlayerData.getInt(path + ".globalxp");
-
-            int currentLevel = cfgPlayerData.getInt(currentLevelConfig,1);
-
-            // Geld abhängig vom aktuellen Level
-            double moneyToAdd = cfg.getDouble("jobsettings." + currentJob + ".money." + currentLevel, 0.0);
-            if (currentBooster.contains("geld"))
-            {
-                moneyToAdd *= 2;
-            }
-
-            // Aktuelle XP + XP des abgebauten Blockes
-            xp += xpToAdd * boosterMultiplikator;
-            globalXP += xpToAdd;
-
-            if (levels.isEmpty())
-            {
-                p.sendMessage(prefix + no_level_found);
-                return;
-            }
-            // Holt sich aus dem Array die needed XP
-            int xpNeeded = levels.get(currentLevel - 1);
-
-            // Falls genug XP für ein Levelup da sind
-            if (xp >= xpNeeded)
-            {
-                if (currentLevel < levels.size())
-                {
-                    currentLevel += 1;
-                    xp = 0;
-
-                    xpNeeded = levels.get(currentLevel - 1);
-                    sendLevelUp(p,currentLevel,currentJob,prefix);
-                }
-                else
-                {
-                    // Max Level erreicht!
-                    xp = xpNeeded;
-                }
-
-            }
-
-            brokenBlocks += 1;
-
-            // Setzt es in den RAM
-            cfgPlayerData.set(path + ".xp",xp);
-            cfgPlayerData.set(path + ".globalxp",globalXP);
-            cfgPlayerData.set(currentLevelConfig,currentLevel);
-            cfgPlayerData.set(brokenBlocksPath,brokenBlocks);
-
-            // Setzt es auf die Festplatte
-            Jobsystem.getInstance().savePlayerdata();
-            Jobsystem.getInstance().saveConfig();
-
-            sendActionbar(p,xp,xpNeeded,moneyToAdd,currentLevel,displayJob,xpToAdd * boosterMultiplikator);
-        }
-    }
-
-    private void woodCutter(Material brokenBlock,String currentJob,UUID uuid,Player p,String displayJob)
-    {
-        if (woodcutterBlocks.containsKey(brokenBlock))
-        {
-
-            currentJob = "Woodcutter";
-            displayJob = "Holzfäller";
-
-            FileConfiguration cfg = Jobsystem.getInstance().getConfig();
-            FileConfiguration cfgPlayerData = Jobsystem.getInstance().playerdata;
-            FileConfiguration cfgMessages = Jobsystem.getInstance().messages;
-
-
-            String no_level_found = cfgMessages.getString("messages.no_config_found_error");
-            String prefix = cfgMessages.getString("messages.prefix");
-
-            List<Integer> levels = cfg.getIntegerList("jobsettings." + currentJob + ".level");
-
-            String path = "players." + uuid +"."+ currentJob;
-            String xpForLevelUpConfig = path + ".xpNeeded";
-            String currentLevelConfig = path + ".level";
-            String currentBoosterPath = "booster.active";
-            String brokenBlocksPath = path + ".brokenblocks";
-
-            List<String> currentBooster = cfg.getStringList(currentBoosterPath);
-
-            // XP des abgebauten Blockes
-            double[] reward = woodcutterBlocks.get(brokenBlock);
-
-            int xpToAdd = (int) reward[0];
-
-            double brokenBlocks = cfgPlayerData.getDouble(brokenBlocksPath);
-
-            int boosterMultiplikator = 1;
-            if (currentBooster.contains("xp"))
-            {
-                boosterMultiplikator = 2;
-            }
-
-            // Aktueller Stand der XP
-            int xp = cfgPlayerData.getInt(path + ".xp");
-            int globalXP = cfgPlayerData.getInt(path + ".globalxp");
-
-            int currentLevel = cfgPlayerData.getInt(currentLevelConfig,1);
-
-            // Geld abhängig vom aktuellen Level
-            double moneyToAdd = cfg.getDouble("jobsettings." + currentJob + ".money." + currentLevel, 0.0);
-            if (currentBooster.contains("geld"))
-            {
-                moneyToAdd *= 2;
-            }
-
-            // Aktuelle XP + XP des abgebauten Blockes
-            xp += xpToAdd * boosterMultiplikator;
-            globalXP += xpToAdd;
-
-            if (levels.isEmpty())
-            {
-                p.sendMessage(prefix + no_level_found);
-                return;
-            }
-            // Holt sich aus dem Array die needed XP
-            int xpNeeded = levels.get(currentLevel - 1);
-
-            // Falls genug XP für ein Levelup da sind
-            if (xp >= xpNeeded)
-            {
-                if (currentLevel < levels.size())
-                {
-                    currentLevel += 1;
-                    xp = 0;
-
-                    xpNeeded = levels.get(currentLevel - 1);
-                    sendLevelUp(p,currentLevel,currentJob,prefix);
-                }
-                else
-                {
-                    // Max Level erreicht!
-                    xp = xpNeeded;
-                    return;
-                }
-
-            }
-
-            brokenBlocks++;
-
-            // Setzt es in den RAM
-            cfgPlayerData.set(path + ".xp",xp);
-            cfgPlayerData.set(path + ".globalxp",globalXP);
-            cfgPlayerData.set(currentLevelConfig,currentLevel);
-            cfgPlayerData.set(brokenBlocksPath,brokenBlocks);
-
-            // Setzt es auf die Festplatte
-            Jobsystem.getInstance().savePlayerdata();
-            Jobsystem.getInstance().saveConfig();
-
-            sendActionbar(p,xp,xpNeeded,moneyToAdd,currentLevel,displayJob,xpToAdd * boosterMultiplikator);
-        }
-    }
-
-    private void diggerJob(Material brokenBlock,String currentJob,UUID uuid,Player p,String displayJob)
-    {
-        if (diggerBlocks.containsKey(brokenBlock))
-        {
-
+        else if (diggerBlocks.containsKey(brokenBlock))
             currentJob = "Diggerjob";
-            displayJob = "Gräber";
-            FileConfiguration cfg = Jobsystem.getInstance().getConfig();
-            FileConfiguration cfgPlayerData = Jobsystem.getInstance().playerdata;
-            FileConfiguration cfgMessages = Jobsystem.getInstance().messages;
+        else if (woodcutterBlocks.containsKey(brokenBlock))
+            currentJob = "Woodcutter";
 
-            String prefix = cfg.getString("messages.prefix");
-            String no_level_found = cfgMessages.getString("messages.no_config_found_error");
+        switch (currentJob.toLowerCase())
+        {
+            case "minerjob":
+                displayJob = "Miner";
+                break;
 
-            List<Integer> levels = cfg.getIntegerList("jobsettings." + currentJob + ".level");
+            case "diggerjob":
+                displayJob = "Gräber";
+                break;
 
-            String path = "players." + uuid +"."+ currentJob;
-            String xpForLevelUpConfig = path + ".xpNeeded";
-            String currentLevelConfig = path + ".level";
-            String currentBoosterPath = "booster.active";
+            case "woodcutter":
+                displayJob = "Holzfäller";
+                break;
 
-            List<String> currentBooster = cfg.getStringList(currentBoosterPath);
-
-
-
-            String brokenBlocksPath = path + ".brokenblocks";
+            default:
+                displayJob = "§cEs ist ein Fehler aufgetreten!";
+                break;
+        }
 
 
-            int boosterMultiplikator = 1;
-            if (currentBooster.contains("xp"))
+
+        // XP des abgebauten Blockes
+        double[] reward = null;
+        if (minerBlocks.containsKey(brokenBlock))
+            reward = minerBlocks.get(brokenBlock);
+        else if (diggerBlocks.containsKey(brokenBlock))
+            reward = diggerBlocks.get(brokenBlock);
+        else if (woodcutterBlocks.containsKey(brokenBlock))
+            reward = woodcutterBlocks.get(brokenBlock);
+
+        int xpToAdd = 0;
+
+        Player p = Bukkit.getPlayer(uuid);
+        if (p == null)
+        {
+            Bukkit.getLogger().info("Der Spieler" + p.getName() + " ist offline gegangen!");
+            return;
+        }
+
+        if (reward != null)
+            xpToAdd = (int) reward[0];
+        else
+        {
+            sendPlayerMessage(p,"Es ist ein Fehler aufgetreten!");
+            return;
+        }
+
+        // Holt sich alle Konfigurations-Datein
+        FileConfiguration cfg = Jobsystem.getInstance().getConfig();
+        FileConfiguration cfgMessages = Jobsystem.getInstance().messages;
+
+        // Holt sich wichtige Strings
+        String no_level_found = cfgMessages.getString("messages.no_config_found_error","Sorry, no level found");
+        String prefix = cfgMessages.getString("messages.prefix", "§6§lBlockhive ");
+
+        List<Integer> levels = cfg.getIntegerList("jobsettings." + currentJob + ".level");
+        if (levels.isEmpty())
+        {
+            sendPlayerMessage(p, no_level_found);
+            return;
+        }
+
+        String path = "players." + uuid + "." + currentJob;
+        String currentLevelConfig = path + ".level";
+        String currentBoosterPath = "booster.active";
+        String brokenBlocksPath = path + ".brokenblocks";
+
+        FileConfiguration cfgPlayerData = Jobsystem.getInstance().playerdata;
+        if (cfgPlayerData == null)
+            return;
+
+        List<String> currentBooster = cfg.getStringList(currentBoosterPath);
+
+        int boosterMultiplikator = 1;
+        if (currentBooster.contains("xp"))
+            boosterMultiplikator = 2;
+
+        // Aktueller Stand der XP
+        int xp = cfgPlayerData.getInt(path + ".xp");
+        int globalXP = cfgPlayerData.getInt(path + ".globalxp");
+
+        int currentLevel = cfgPlayerData.getInt(currentLevelConfig,1);
+
+        // Geld abhängig vom aktuellen Level
+        double moneyToAdd = cfg.getDouble("jobsettings." + currentJob + ".money." + currentLevel, 0.0);
+        if (currentBooster.contains("geld"))
+            moneyToAdd *= 2;
+
+        // Aktuelle XP + XP des abgebauten Blockes
+        xp += xpToAdd * boosterMultiplikator;
+        globalXP += xpToAdd;
+
+        // Holt sich aus dem Array die needed XP
+        int xpNeeded = levels.get(currentLevel - 1);
+
+        // Falls genug XP für ein Levelup da sind
+        if (xp >= xpNeeded)
+        {
+            if (currentLevel < levels.size())
             {
-                boosterMultiplikator = 2;
+                currentLevel += 1;
+                xp = 0;
+
+                xpNeeded = levels.get(currentLevel - 1);
+                sendLevelUp(p,currentLevel,currentJob,prefix);
             }
-
-
-            // XP des abgebauten Blockes
-            double[] reward = diggerBlocks.get(brokenBlock);
-
-            int xpToAdd = (int) reward[0];
-
-            // Aktueller Stand der XP
-            int xp = cfgPlayerData.getInt(path + ".xp");
-            int globalXP = cfgPlayerData.getInt(path + ".globalxp");
-
-
-            int currentLevel = cfgPlayerData.getInt(currentLevelConfig,1);
-
-            // Geld abhängig vom aktuellen Level
-            double moneyToAdd = cfg.getDouble("jobsettings." + currentJob + ".money." + currentLevel, 0.0);
-            if (currentBooster.contains("geld"))
+            else
             {
-                moneyToAdd *= 2;
-            }
-            double brokenBlocks = cfgPlayerData.getDouble(brokenBlocksPath);
-
-            // Aktuelle XP + XP des abgebauten Blockes
-            xp += xpToAdd;
-            globalXP += xpToAdd;
-            if (levels.isEmpty())
-            {
-                p.sendMessage(no_level_found);
+                // Max Level erreicht!
+                xp = xpNeeded;
                 return;
             }
-            // Holt sich aus dem Array die needed XP
-            int xpNeeded = levels.get(currentLevel - 1);
 
-            // Falls genug XP für ein Levelup da sind
-            if (xp >= xpNeeded)
-            {
-                if (currentLevel < levels.size())
-                {
-                    currentLevel += 1;
-                    xp = 0;
-
-                    xpNeeded = levels.get(currentLevel - 1);
-                    sendLevelUp(p,currentLevel,currentJob,prefix);
-                }
-                else
-                {
-                    // Max Level erreicht!
-                    xp = xpNeeded;
-                    return;
-                }
-
-            }
-
-            brokenBlocks++;
-
-            // Setzt es in den RAM
-            cfgPlayerData.set(path + ".xp",xp);
-            cfgPlayerData.set(path + ".globalxp",globalXP);
-            cfgPlayerData.set(currentLevelConfig,currentLevel);
-            cfgPlayerData.set(brokenBlocksPath,brokenBlocks);
-
-            // Setzt es auf die Festplatte
-            Jobsystem.getInstance().savePlayerdata();
-            Jobsystem.getInstance().saveConfig();
-
-            sendActionbar(p,xp,xpNeeded,moneyToAdd,currentLevel,displayJob,xpToAdd * boosterMultiplikator);
         }
+
+        double brokenBlocks = cfgPlayerData.getDouble(brokenBlocksPath);
+        brokenBlocks++;
+
+        // Setzt es in den RAM
+        cfgPlayerData.set(path + ".xp",xp);
+        cfgPlayerData.set(path + ".globalxp",globalXP);
+        cfgPlayerData.set(currentLevelConfig,currentLevel);
+        cfgPlayerData.set(brokenBlocksPath,brokenBlocks);
+
+        // Setzt es auf die Festplatte
+        Jobsystem.getInstance().savePlayerdata();
+        Jobsystem.getInstance().saveConfig();
+
+        sendActionbar(p,xp,xpNeeded,moneyToAdd,currentLevel,displayJob,xpToAdd * boosterMultiplikator);
     }
+
 
 
     private void sendLevelUp(Player p,int level,String displayJob,String prefix)

@@ -44,9 +44,18 @@ public class jobCommand implements CommandExecutor {
                         {
                             giveBooster(target,1,"xp");
                         }
+                        else
+                        {
+                            p.sendMessage("§cFehler: "+args[3] + "wurde nicht gefunden!");
+                        }
+
                         if (args[3].equalsIgnoreCase("geld"))
                         {
                             giveBooster(target,1,"geld");
+                        }
+                        else
+                        {
+                            p.sendMessage("§cFehler: "+args[3] + "wurde nicht gefunden!");
                         }
                     }
                 }

@@ -39,8 +39,6 @@ public class GUIListener implements Listener {
         {
         e.setCancelled(true);
 
-        // Config Varable erstellen!
-        FileConfiguration cfg = JavaPlugin.getPlugin(Jobsystem.class).getConfig();
 
         // Variable für den Block der Getroffen wurde!
         ItemStack item = e.getCurrentItem();
@@ -52,10 +50,7 @@ public class GUIListener implements Listener {
         ItemMeta itemMeta = item.getItemMeta();
 
         // Key erstellen
-        String action = itemMeta.getPersistentDataContainer().get(
-                new NamespacedKey(Jobsystem.getInstance(), "action"),
-                PersistentDataType.STRING
-        );
+        String action = itemMeta.getPersistentDataContainer().get(new NamespacedKey(Jobsystem.getInstance(), "action"), PersistentDataType.STRING);
         Player p = ((Player) e.getWhoClicked());
 
         if (action == null) return;
@@ -117,9 +112,6 @@ public class GUIListener implements Listener {
                     claimReward(p,data);
                 }
                 break;
-
-
-
             }
         }
     }
@@ -157,12 +149,10 @@ public class GUIListener implements Listener {
 
         // Falls kein Reward gefunden wurde
         if (rewardPath == null) {
-
-            p.sendMessage("§cEs wurde kein Reward für Level " + rewardlevel + " gefunden!"
-            );
-
+            p.sendMessage("§cEs wurde kein Reward für Level " + rewardlevel + " gefunden!");
             return;
         }
+
         String playerJobPath = "players." + p.getUniqueId() + "." + job;
         int playerJobLevel = cfgPlayerData.getInt(playerJobPath + ".level",1);
 
@@ -189,15 +179,14 @@ public class GUIListener implements Listener {
         }
 
         int amount = cfg.getInt(rewardPath + ".amount", 1);
-
         Material material;
 
-        try {
-
+        try
+        {
             material = Material.valueOf(materialName.toUpperCase());
-
-        } catch (IllegalArgumentException ex) {
-
+        }
+        catch (IllegalArgumentException ex)
+        {
             p.sendMessage("§cUngültiges Material: " + materialName);
             return;
         }
