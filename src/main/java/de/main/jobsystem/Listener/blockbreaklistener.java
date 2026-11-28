@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static de.main.jobsystem.helper.messageHelper.getPrefix;
 import static de.main.jobsystem.helper.messageHelper.sendPlayerMessage;
 
 public class blockbreaklistener implements Listener {
@@ -185,7 +186,8 @@ public class blockbreaklistener implements Listener {
                 xp = 0;
 
                 xpNeeded = levels.get(currentLevel - 1);
-                sendLevelUp(p,currentLevel,currentJob,prefix);
+                // Zeigt Level UP
+                sendLevelUp(p,currentLevel,currentJob);
             }
             else
             {
@@ -212,9 +214,7 @@ public class blockbreaklistener implements Listener {
         sendActionbar(p,xp,xpNeeded,moneyToAdd,currentLevel,displayJob,xpToAdd * boosterMultiplikator);
     }
 
-
-
-    private void sendLevelUp(Player p,int level,String displayJob,String prefix)
+    private void sendLevelUp(Player p, int level, String displayJob)
     {
         p.sendTitle("§d§lLEVEL UP","§fneues Level freigeschalten!");
         p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_DEATH,0.1f,1.0f);
@@ -222,14 +222,13 @@ public class blockbreaklistener implements Listener {
         if (level >= 1)
         {
             Bukkit.broadcastMessage("§7»");
-            Bukkit.broadcastMessage(prefix + " §e" + p.getName() + " ist nun Level " + level + " im §n" + displayJob + "§r§e!");
+            Bukkit.broadcastMessage(getPrefix() + " §e" + p.getName() + " ist nun Level " + level + " im §n" + displayJob + "§r§e!");
             Bukkit.broadcastMessage("§7»");
         }
-
     }
 
     private void sendActionbar(Player p,int xp,int xpNeeded,double moneyToAdd,int currentLevel,String displayJob,double xpToAdd)
     {
-        p.sendActionBar("§e+" +xpToAdd + " XP §8§l▪ §a+"+ moneyToAdd  + "$ §8§l▪ §b" + displayJob + " §8§l▪ §7Level " + currentLevel + " §8▪ §7" + xp + "/" + xpNeeded + "XP");
+        p.sendActionBar("§e+" + xpToAdd + " XP §8§l▪ §a+"+ moneyToAdd  + "$ §8§l▪ §b" + displayJob + " §8§l▪ §7Level " + currentLevel + " §8▪ §7" + xp + "/" + xpNeeded + "XP");
     }
 }
