@@ -82,15 +82,11 @@ public final class Jobsystem extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(new blockbreaklistener(),this);
         Bukkit.getPluginManager().registerEvents(new GUIListener(),this);
 
-
-
         // COMMANDS
         getCommand("job").setExecutor(new jobCommand());
 
-
         // Aktive Booster nach Serverstart wieder laden
         booster.loadActiveBoosters();
-
 
 
     }
